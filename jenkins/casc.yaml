@@ -1,0 +1,45 @@
+# The whole Jenkins setup as code: login, credentials and the pipeline job.
+# ${...} values come from the environment set in scripts/jenkins-up.sh.
+jenkins:
+  systemMessage: Configured from jenkins/casc.yaml. Changes made here in the UI are lost.
+  numExecutors: 2 # builds run on the controller; a shared Jenkins should use agents
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: ${ADMIN_PASSWORD}
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  globalNodeProperties:
+    - envVars:
+        env:
+          - { key: GITOPS_REPO_URL, value: "${GITOPS_REPO_URL}" }
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: gitops
+              username: demo
+              password: ${GITOPS_PASSWORD}
+              description: Pushes image tags to the GitOps repository
+
+jobs:
+  - script: |
+      pipelineJob('orders') {
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url(System.getenv('GITOPS_REPO_URL')) }
+                branch('main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+          }
+        }
+      }

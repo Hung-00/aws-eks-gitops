@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+resources:
+  - ../../apps
+  - aws-local.yaml
+  - orders-dev.yaml
+  - orders-prod.yaml
+patches:
+  - target: { kind: Application }
+    patch: |
+      - op: replace
+        path: /spec/source/repoURL
+        value: http://gitea:3000/demo/platform.git
+  - target: { kind: AppProject }
+    patch: |
+      - op: replace
+        path: /spec/sourceRepos
+        value: ["http://gitea:3000/demo/platform.git"]

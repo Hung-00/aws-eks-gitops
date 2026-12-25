@@ -1,0 +1,65 @@
+# One node, security off, reachable only from this namespace: right for a laptop,
+# wrong for production. On AWS this would be OpenSearch Service or a secured cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: elasticsearch
+spec:
+  selector: { app.kubernetes.io/name: elasticsearch }
+  ports:
+    - { name: http, port: 9200 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: elasticsearch
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: elasticsearch }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: {} }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: elasticsearch
+spec:
+  serviceName: elasticsearch
+  selector:
+    matchLabels: { app.kubernetes.io/name: elasticsearch }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: elasticsearch }
+    spec:
+      securityContext:
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: elasticsearch
+          image: elasticsearch:9.5.8
+          env:
+            - { name: discovery.type, value: single-node }
+            - { name: xpack.security.enabled, value: "false" }
+            - { name: xpack.ml.enabled, value: "false" }
+            - { name: ingest.geoip.downloader.enabled, value: "false" }
+            - { name: node.store.allow_mmap, value: "false" }
+            # Laptops often run above 85% disk use, where Elasticsearch stops placing data.
+            - { name: cluster.routing.allocation.disk.threshold_enabled, value: "false" }
+            - { name: ES_JAVA_OPTS, value: "-Xms512m -Xmx512m" }
+          ports: [{ containerPort: 9200 }]
+          readinessProbe:
+            httpGet: { path: "/_cluster/health?local=true", port: 9200 }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 200m, memory: 1Gi }
+            limits: { memory: 1536Mi }
+          volumeMounts:
+            - { name: data, mountPath: /usr/share/elasticsearch/data }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: { storage: 2Gi }

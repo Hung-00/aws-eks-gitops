@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: aws-local
+resources:
+  - moto.yaml
+configMapGenerator:
+  - name: aws-resources
+    files: [ensure_resources.py]

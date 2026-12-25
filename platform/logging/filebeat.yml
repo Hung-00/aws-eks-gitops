@@ -1,0 +1,17 @@
+filebeat.inputs:
+  - type: filestream
+    id: orders
+    paths: ["/var/log/containers/*_orders-*_*.log"] # only the orders namespaces
+    prospector.scanner.symlinks: true
+    prospector.scanner.fingerprint.enabled: false
+    file_identity.native: ~
+    parsers:
+      - container: ~
+processors:
+  - add_kubernetes_metadata:
+      host: ${NODE_NAME}
+      matchers:
+        - logs_path: { logs_path: /var/log/containers/ }
+output.logstash:
+  hosts: ["logstash:5044"]
+logging.level: warning

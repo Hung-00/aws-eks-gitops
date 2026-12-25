@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kibana
+spec:
+  selector: { app.kubernetes.io/name: kibana }
+  ports:
+    - { name: http, port: 5601 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kibana
+spec:
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: kibana }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: kibana }
+    spec:
+      containers:
+        - name: kibana
+          image: kibana:9.5.8
+          env:
+            - { name: ELASTICSEARCH_HOSTS, value: "http://elasticsearch:9200" }
+            - { name: TELEMETRY_ENABLED, value: "false" }
+            - { name: NODE_OPTIONS, value: "--max-old-space-size=900" }
+          ports: [{ containerPort: 5601 }]
+          readinessProbe:
+            httpGet: { path: /api/status, port: 5601 }
+            periodSeconds: 5
+            failureThreshold: 60
+          resources:
+            requests: { cpu: 200m, memory: 768Mi }
+            limits: { memory: 1280Mi }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kibana-setup
+  annotations: # Argo CD runs it again after every sync of this app
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: setup
+          image: elasticsearch:9.5.8 # already on the node, and it has curl
+          command: [sh, /scripts/setup.sh]
+          volumeMounts: [{ name: scripts, mountPath: /scripts }]
+      volumes:
+        - name: scripts
+          configMap: { name: kibana-setup }

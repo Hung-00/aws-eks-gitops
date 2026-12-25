@@ -1,0 +1,39 @@
+# Builds the whole platform on a throwaway kind cluster and checks each tool.
+name: e2e
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  platform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the whole history is pushed to the local Gitea
+      - name: Install kind
+        run: go install sigs.k8s.io/kind@v0.33.0 && echo "$HOME/go/bin" >>"$GITHUB_PATH"
+      - run: scripts/cluster-up.sh
+      - run: scripts/bootstrap.sh
+      - run: scripts/wait.sh
+      - run: scripts/verify.sh
+      - run: scripts/jenkins-up.sh
+      - name: Jenkins builds, deploys to dev and promotes to prod through git
+        run: scripts/verify-jenkins.sh
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          kubectl get pods -A
+          kubectl -n argocd get applications
+          kubectl get events -A --sort-by=.lastTimestamp | tail -40
+          docker logs platform-jenkins --tail 60 || true

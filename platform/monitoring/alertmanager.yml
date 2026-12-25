@@ -1,0 +1,9 @@
+# Alerts are grouped and shown in the Alertmanager UI. No receiver sends them out:
+# add a slack_configs or sns_configs entry here to do that.
+route:
+  receiver: ui-only
+  group_by: [alertname, namespace]
+  group_wait: 10s
+  repeat_interval: 4h
+receivers:
+  - name: ui-only

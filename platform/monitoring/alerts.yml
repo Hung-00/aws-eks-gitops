@@ -1,0 +1,37 @@
+groups:
+  - name: orders
+    rules:
+      - alert: OrdersHighErrorRate
+        expr: |
+          sum by (namespace) (rate(http_requests_total{app="orders-api", status=~"5.."}[2m]))
+            / sum by (namespace) (rate(http_requests_total{app="orders-api"}[2m])) > 0.05
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.namespace }}: {{ $value | humanizePercentage }} of requests fail"
+          runbook: docs/RUNBOOK.md#ordershigherrorrate
+
+      - alert: OrdersHighLatency
+        expr: |
+          histogram_quantile(0.95, sum by (namespace, le) (
+            rate(http_request_duration_seconds_bucket{app="orders-api"}[5m]))) > 0.5
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.namespace }}: p95 latency is {{ $value | humanizeDuration }}"
+          runbook: docs/RUNBOOK.md#ordershighlatency
+
+      - alert: OrdersTargetDown
+        expr: up{app=~"orders-.*"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.namespace }}/{{ $labels.pod }} cannot be scraped"
+          runbook: docs/RUNBOOK.md#orderstargetdown
+
+      - alert: OrdersWorkerErrors
+        expr: sum by (namespace) (increase(orders_processed_total{result="error"}[5m])) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.namespace }}: the worker failed to process orders"
+          runbook: docs/RUNBOOK.md#ordersworkererrors

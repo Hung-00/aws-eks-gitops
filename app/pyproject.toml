@@ -1,0 +1,9 @@
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+per-file-ignores = { "tests/*" = ["S101"] }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

@@ -1,0 +1,41 @@
+# Production on EKS: image from ECR, real DynamoDB and SQS through Pod Identity,
+# and an autoscaler. Never applied to a real cluster yet; see docs/AWS.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: orders-prod
+resources:
+  - namespace.yaml
+  - ../../base
+  - pdb.yaml
+  - hpa.yaml
+configMapGenerator:
+  - name: orders-config
+    literals:
+      - APP_ENV=prod
+      - AWS_DEFAULT_REGION=ap-southeast-1
+      - TABLE_NAME=orders-prod
+      - QUEUE_NAME=orders-prod
+images:
+  - name: orders-api
+    newName: 111122223333.dkr.ecr.ap-southeast-1.amazonaws.com/orders-api # placeholder account id
+    newTag: "0.1.0" # written by ci/set-image.sh
+patches:
+  - target: { kind: Deployment, name: orders-api }
+    patch: | # the autoscaler owns the replica count
+      - op: remove
+        path: /spec/replicas
+  - target: { kind: NetworkPolicy, name: orders }
+    patch: |
+      - op: add
+        path: /spec/egress/-
+        value: # DynamoDB and SQS
+          ports:
+            - port: 443
+      - op: add
+        path: /spec/egress/-
+        value: # EKS Pod Identity agent
+          to:
+            - ipBlock:
+                cidr: 169.254.170.23/32
+          ports:
+            - port: 80

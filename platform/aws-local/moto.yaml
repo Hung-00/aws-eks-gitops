@@ -1,0 +1,55 @@
+# DynamoDB and SQS emulator, so the demo needs no AWS account and costs nothing.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: aws-local
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: moto
+spec:
+  selector: { app.kubernetes.io/name: moto }
+  ports:
+    - { name: http, port: 5000 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: moto
+spec:
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: moto }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: moto }
+    spec:
+      # Kubernetes would inject MOTO_PORT=tcp://... for the "moto" Service, and moto
+      # reads that variable as its port number.
+      enableServiceLinks: false
+      containers:
+        - name: moto
+          image: motoserver/moto:5.2.7
+          ports: [{ containerPort: 5000 }]
+          readinessProbe:
+            httpGet: { path: /moto-api/, port: 5000 }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 384Mi }
+        - name: ensure-resources
+          image: motoserver/moto:5.2.7
+          command: [python, /scripts/ensure_resources.py]
+          env:
+            - { name: ENVIRONMENTS, value: "dev,prod" }
+            - { name: AWS_ENDPOINT_URL, value: "http://localhost:5000" }
+            - { name: AWS_DEFAULT_REGION, value: ap-southeast-1 }
+            - { name: AWS_ACCESS_KEY_ID, value: local }
+            - { name: AWS_SECRET_ACCESS_KEY, value: local }
+          volumeMounts: [{ name: scripts, mountPath: /scripts }]
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { memory: 128Mi }
+      volumes:
+        - name: scripts
+          configMap: { name: aws-resources }

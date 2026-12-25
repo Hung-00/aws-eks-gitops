@@ -1,0 +1,52 @@
+# The same steps as the Jenkinsfile. Both call the scripts in ci/, so a step can
+# also be run by hand.
+#
+# Needs a runner that mounts the Docker socket (scripts/gitlab-up.sh sets one up),
+# and these CI/CD variables: GITOPS_REPO_URL, GITOPS_USER, GITOPS_PASSWORD (masked).
+default:
+  image: docker:29-cli
+  interruptible: true
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_AUTHOR =~ /ci-bot@example\.com/ # its commits only change image tags
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages: [check, build, deploy, promote]
+
+.main-only:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+test:
+  stage: check
+  script: ci/test.sh
+
+validate:
+  stage: check
+  script: ci/validate.sh
+
+build:
+  stage: build
+  script:
+    - ci/build.sh
+    - ci/scan.sh
+    - if [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then ci/push.sh; fi
+
+deploy-dev:
+  extends: .main-only
+  stage: deploy
+  interruptible: false
+  script: ci/set-image.sh dev
+  environment: dev
+
+promote-prod:
+  stage: promote
+  interruptible: false
+  script: ci/set-image.sh prod --from dev
+  environment: prod
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual

@@ -1,0 +1,2 @@
+admin_principal_arn = "arn:aws:iam::111122223333:role/Admin"
+api_allowed_cidrs   = ["203.0.113.7/32"]

@@ -1,0 +1,18 @@
+# Limits what these applications may read from and deploy to.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: demo
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  sourceRepos: ["*"] # each overlay narrows this to its own repository
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: "orders-*" }
+    - { server: https://kubernetes.default.svc, namespace: monitoring }
+    - { server: https://kubernetes.default.svc, namespace: logging }
+    - { server: https://kubernetes.default.svc, namespace: aws-local }
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace }
+    - { group: rbac.authorization.k8s.io, kind: ClusterRole }
+    - { group: rbac.authorization.k8s.io, kind: ClusterRoleBinding }
