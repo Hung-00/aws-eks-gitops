@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Waits until every Argo CD application is synced and healthy.
 source "$(dirname "$0")/lib.sh"
-apps=(root aws-local monitoring logging orders-dev orders-prod)
+read -ra apps <<<"${APPS:-root aws-local monitoring logging orders-dev orders-prod}"
 
 all_ready() {
   local app state ready=0

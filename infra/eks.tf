@@ -18,11 +18,21 @@ resource "aws_iam_role_policy_attachment" "cluster" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
 }
 
+# EKS would create this group itself, but with no expiry and outside Terraform.
+resource "aws_cloudwatch_log_group" "cluster" {
+  name              = "/aws/eks/${var.name}/cluster"
+  retention_in_days = 7
+}
+
 resource "aws_eks_cluster" "this" {
   name                      = var.name
   version                   = var.kubernetes_version
   role_arn                  = aws_iam_role.cluster.arn
-  enabled_cluster_log_types = ["api", "audit", "authenticator"]
+  enabled_cluster_log_types = ["audit", "authenticator"]
+
+  # The add-ons below install these. Letting EKS add its own copies first would
+  # make those add-ons fail with a conflict.
+  bootstrap_self_managed_addons = false
 
   access_config {
     authentication_mode                         = "API"
@@ -36,7 +46,10 @@ resource "aws_eks_cluster" "this" {
     public_access_cidrs     = var.api_allowed_cidrs
   }
 
-  depends_on = [aws_iam_role_policy_attachment.cluster]
+  depends_on = [
+    aws_iam_role_policy_attachment.cluster,
+    aws_cloudwatch_log_group.cluster,
+  ]
 }
 
 resource "aws_eks_access_entry" "admin" {

@@ -16,28 +16,29 @@ has created this cluster yet, so expect to fix things on the first real run.
 
 ## Cost
 
-This is not free. The EKS control plane, two nodes, the NAT gateway and the volumes are
-billed by the hour whether or not anything uses them. Price it for your region in the
-[AWS Pricing Calculator](https://calculator.aws) first, and destroy it the same day.
+About 6 to 8 USD a day in Singapore if left running, at December 2026 prices: 2.40 for the
+EKS control plane, 1.54 for the NAT gateway and its address, about 1.90 for two t3.large
+Spot nodes, and the rest for disks, logs and traffic. It is billed by the hour whether or
+not anything uses it, so remove it the same day.
 
 ## Steps
 
+You need Terraform, the AWS CLI, kubectl, Docker and bash (Git Bash works on Windows).
+
 ```sh
 cd infra
-cp terraform.tfvars.example terraform.tfvars   # your IAM role and your IP address
-terraform init && terraform plan
-terraform apply
-$(terraform output -raw configure_kubectl)
+cp terraform.tfvars.example terraform.tfvars   # your IAM user or role, and your IP address
+terraform init
+terraform plan -out plan.tfplan && terraform apply plan.tfplan   # about 15 minutes
+cd ..
+scripts/aws-deploy.sh   # pushes the image, installs Argo CD, checks one real order
+scripts/aws-down.sh     # removes everything, including the data
 ```
 
-1. Put `terraform output -raw ecr_repository_url` into `newName` in
-   `deploy/overlays/eks/kustomization.yaml`, build and push an image
-   (`REGISTRY=<account>.dkr.ecr.<region>.amazonaws.com ci/build.sh && ... ci/push.sh`),
-   set its tag as `newTag`, and commit.
-2. Install Argo CD and the Grafana password as `scripts/bootstrap.sh` does, then
-   `kubectl apply -f argocd/root-eks.yaml`.
-3. To remove everything, delete the `root` application first so that Kubernetes releases
-   its EBS volumes, then run `terraform destroy`.
+Terraform state is a local file in `infra/`. Keep it until `aws-down.sh` has finished:
+without it, everything has to be deleted by hand.
+
+Argo CD reads this GitHub repository, so a change reaches the cluster once it is on `main`.
 
 ## Before real production use
 

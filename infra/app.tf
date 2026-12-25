@@ -7,6 +7,7 @@ locals {
 resource "aws_ecr_repository" "orders" {
   name                 = "orders-api"
   image_tag_mutability = "IMMUTABLE" # a tag in git always means the same image
+  force_delete         = true        # so that terraform destroy also removes the images
 
   image_scanning_configuration {
     scan_on_push = true

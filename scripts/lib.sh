@@ -53,3 +53,15 @@ jenkins_post() { # jenkins_post <path below the job>
   curl -fsS -u "admin:$PASSWORD" -b "$jar" -H "Jenkins-Crumb: $crumb" -X POST "$url/job/orders/$1"
   rm -f "$jar"
 }
+
+install_argocd() { # and the Grafana password, which must exist before Grafana starts
+  kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
+  kubectl apply -n argocd --server-side --force-conflicts -f "$ARGOCD_MANIFEST" >/dev/null
+  kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
+  kubectl create secret generic grafana-admin -n monitoring \
+    --from-literal=password="$PASSWORD" --dry-run=client -o yaml | kubectl apply -f -
+  local app
+  for app in argocd-repo-server argocd-server argocd-applicationset-controller; do
+    kubectl -n argocd rollout status "deploy/$app" --timeout=300s
+  done
+}

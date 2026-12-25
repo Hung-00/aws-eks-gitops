@@ -30,14 +30,7 @@ else
 fi
 
 log "Installing Argo CD $ARGOCD_VERSION"
-kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -n argocd --server-side --force-conflicts -f "$ARGOCD_MANIFEST" >/dev/null
-kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
-kubectl create secret generic grafana-admin -n monitoring \
-  --from-literal=password="$PASSWORD" --dry-run=client -o yaml | kubectl apply -f -
-for app in argocd-repo-server argocd-server argocd-applicationset-controller; do
-  kubectl -n argocd rollout status "deploy/$app" --timeout=300s
-done
+install_argocd
 
 log "Handing over to Argo CD"
 kubectl apply -f argocd/root-local.yaml
