@@ -6,14 +6,18 @@ WORKDIR /src
 COPY deploy deploy
 COPY platform platform
 COPY argocd argocd
-RUN set -eu; \
-    for dir in deploy/overlays/* platform/* argocd/overlays/*; do \
-      echo "== $dir"; \
-      kubectl kustomize "$dir" >/tmp/out.yaml; \
-      kubeconform -strict -summary -kubernetes-version 1.36.0 \
+# Schemas are downloaded, so try a few times before calling a manifest invalid.
+RUN set -eu; mkdir /schemas; \
+    check() { \
+      kubeconform -strict -summary -kubernetes-version 1.36.0 -cache /schemas \
         -schema-location default \
         -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
         /tmp/out.yaml; \
+    }; \
+    for dir in deploy/overlays/* platform/* argocd/overlays/*; do \
+      echo "== $dir"; \
+      kubectl kustomize "$dir" >/tmp/out.yaml; \
+      check || { sleep 5; check; } || { sleep 15; check; }; \
     done
 COPY --from=prom/prometheus:v3.13.7 /bin/promtool /usr/local/bin/promtool
 RUN cd platform/monitoring && promtool check config --syntax-only prometheus.yml && promtool test rules alerts_test.yml
