@@ -10,9 +10,8 @@ resources:
   - hpa.yaml
 configMapGenerator:
   - name: orders-config
-    literals:
+    literals: # no region here: Pod Identity sets AWS_REGION to the cluster's own region
       - APP_ENV=prod
-      - AWS_DEFAULT_REGION=ap-southeast-1
       - TABLE_NAME=orders-prod
       - QUEUE_NAME=orders-prod
 images:
