@@ -5,7 +5,7 @@ need docker kubectl git
 [[ -z $(git status --porcelain) ]] || die "commit your changes first: Argo CD deploys what is in git"
 
 log "Building and pushing the images that git asks for"
-for tag in $(sed -n 's/^    newTag: "\([^"]*\)".*/\1/p' deploy/overlays/{dev,prod}/kustomization.yaml | sort -u); do
+sed -n 's/^    newTag: "\([^"]*\)".*/\1/p' deploy/overlays/{dev,prod}/kustomization.yaml | sort -u | while read -r tag; do
   docker build -q --build-arg APP_VERSION="$tag" -t "$REGISTRY/orders-api:$tag" app
   docker push -q "$REGISTRY/orders-api:$tag"
 done

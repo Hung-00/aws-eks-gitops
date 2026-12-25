@@ -43,3 +43,13 @@ git_auth() { # git with the Gitea login, kept out of URLs and .git/config
     -c credential.helper= \
     -c credential.helper='!f() { echo "username=$GITOPS_USER"; echo "password=$GITOPS_PASSWORD"; }; f' "$@"
 }
+
+jenkins_post() { # jenkins_post <path below the job>
+  # A crumb is tied to a session, so both requests share a cookie jar.
+  local url=http://localhost:8081 jar crumb
+  jar=$(mktemp)
+  crumb=$(curl -fsS -u "admin:$PASSWORD" -c "$jar" "$url/crumbIssuer/api/json" |
+    sed 's/.*"crumb":"\([^"]*\)".*/\1/')
+  curl -fsS -u "admin:$PASSWORD" -b "$jar" -H "Jenkins-Crumb: $crumb" -X POST "$url/job/orders/$1"
+  rm -f "$jar"
+}

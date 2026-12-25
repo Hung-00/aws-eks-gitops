@@ -21,4 +21,11 @@ docker run -d --name platform-jenkins --network "$NETWORK" \
   platform-jenkins >/dev/null
 
 retry 36 curl -fs -o /dev/null http://localhost:8081/login || die "Jenkins did not start"
+
+# Jenkins learns the job's parameters and its polling schedule from the Jenkinsfile,
+# so they only exist after a first build.
+if ! curl -fs -o /dev/null -u "admin:$PASSWORD" http://localhost:8081/job/orders/1/api/json; then
+  log "Starting the first build"
+  jenkins_post build
+fi
 echo "http://localhost:8081  user: admin  password: $PASSWORD"
