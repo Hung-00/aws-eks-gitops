@@ -1,5 +1,5 @@
 # Production on EKS: image from ECR, real DynamoDB and SQS through Pod Identity,
-# and an autoscaler. Never applied to a real cluster yet; see docs/AWS.md.
+# and an autoscaler. See docs/AWS.md.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: orders-prod

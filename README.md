@@ -32,8 +32,8 @@ Edit the diagrams by opening [`architecture.drawio`](docs/images/architecture.dr
 | --- | --- |
 | Kubernetes, Argo CD, monitoring, ELK, Jenkins | Runs on a kind cluster in the [e2e workflow](https://github.com/Hung-00/aws-eks-gitops/actions/workflows/e2e.yml) on every push |
 | GitLab CI | Run by hand on a local GitLab CE 19.7: build, deploy to dev, promote to prod |
-| DynamoDB and SQS | Through the [Moto](https://github.com/getmoto/moto) emulator, not real AWS |
-| Terraform and the EKS overlay | Validated only. **Never deployed**; see [docs/AWS.md](docs/AWS.md) |
+| DynamoDB and SQS | Locally and in CI through the [Moto](https://github.com/getmoto/moto) emulator, on EKS the real services |
+| Terraform, EKS, ECR, Pod Identity | Deployed once to us-east-1 on 25 December 2026 and checked with a real order; see [docs/AWS.md](docs/AWS.md). CI only validates it |
 
 ## Run it
 

@@ -1,7 +1,9 @@
 # Running it on AWS
 
-**Status: written and validated, never applied.** `terraform validate` runs in CI. Nobody
-has created this cluster yet, so expect to fix things on the first real run.
+**Status: deployed once, on 25 December 2026, in us-east-1.** `terraform apply` created 44
+resources, Argo CD brought every application to Synced and Healthy on two Spot nodes, and a
+test order went through the real SQS queue and was confirmed in DynamoDB. CI does not
+deploy to AWS; it only runs `terraform validate`.
 
 ![AWS infrastructure](images/aws.svg)
 
@@ -16,10 +18,18 @@ has created this cluster yet, so expect to fix things on the first real run.
 
 ## Cost
 
-About 6 to 8 USD a day in Singapore if left running, at December 2026 prices: 2.40 for the
-EKS control plane, 1.54 for the NAT gateway and its address, about 1.90 for two t3.large
-Spot nodes, and the rest for disks, logs and traffic. It is billed by the hour whether or
-not anything uses it, so remove it the same day.
+About 5 to 6 USD a day in us-east-1 if left running, at December 2026 prices:
+
+| Item | USD per day |
+| --- | --- |
+| EKS control plane | 2.40 |
+| Two t3.large Spot nodes (the price moves) | 1.42 |
+| NAT gateway and its public address | 1.20 |
+| 42 GB of gp3 disk | 0.11 |
+| Logs, NAT traffic, ECR, DynamoDB, SQS | depends on use, not measured |
+
+Singapore costs roughly 6 to 8 USD. AWS bills by the hour whether or not anything uses the
+cluster, so remove it the same day.
 
 ## Steps
 

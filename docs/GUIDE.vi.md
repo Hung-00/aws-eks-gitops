@@ -81,4 +81,5 @@ update), nên xử lý lại không gây hại.
 còn làm mọi pod cùng chết.
 
 **Điểm yếu của repo này?** Xem mục *Known limits* trong [README](../README.md). Nói thẳng:
-phần AWS mới được validate, chưa deploy thật; DynamoDB và SQS chạy qua Moto.
+phần AWS mới deploy thử một lần ngày 25/12/2026, chưa chạy production; trên máy cá nhân, DynamoDB
+và SQS chạy qua Moto.
