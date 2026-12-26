@@ -18,7 +18,8 @@ deploy to AWS; it only runs `terraform validate`.
 
 ## Cost
 
-About 5 to 6 USD a day in us-east-1 if left running, at December 2026 prices:
+About 6 USD a day in us-east-1 if left running, scaled from the first 21 hours of the
+December 2026 deployment:
 
 | Item | USD per day |
 | --- | --- |
@@ -26,7 +27,9 @@ About 5 to 6 USD a day in us-east-1 if left running, at December 2026 prices:
 | Two t3.large Spot nodes (the price moves) | 1.42 |
 | NAT gateway and its public address | 1.20 |
 | 42 GB of gp3 disk | 0.11 |
-| Logs, NAT traffic, ECR, DynamoDB, SQS | depends on use, not measured |
+| EKS audit logs in CloudWatch, about 1.4 GB | 0.69 |
+| Data through the NAT gateway, about 5.7 GB | 0.26 |
+| ECR, DynamoDB, SQS | not measured, small at this load |
 
 Singapore costs roughly 6 to 8 USD. AWS bills by the hour whether or not anything uses the
 cluster, so remove it the same day.
